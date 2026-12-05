@@ -1,0 +1,399 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOrgActive(organizationId) {
+      return exists(/databases/$(database)/documents/organizations/$(organizationId)) &&
+        get(/databases/$(database)/documents/organizations/$(organizationId)).data.status == 'Active';
+    }
+
+    function isActiveOrgMember(organizationId) {
+      return isVerifiedUser() &&
+        isOrgActive(organizationId) &&
+        exists(/databases/$(database)/documents/organizations/$(organizationId)/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/organizations/$(organizationId)/members/$(request.auth.uid)).data.status == 'Active';
+    }
+
+    function isActiveOrgAdmin(organizationId) {
+      return isVerifiedUser() &&
+        isOrgActive(organizationId) &&
+        exists(/databases/$(database)/documents/organizations/$(organizationId)/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/organizations/$(organizationId)/members/$(request.auth.uid)).data.status == 'Active' &&
+        get(/databases/$(database)/documents/organizations/$(organizationId)/members/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Entity Validation Blueprints
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'fullName', 'email', 'emailVerified', 'createdAt', 'accountStatus']) &&
+        data.keys().hasOnly(['uid', 'fullName', 'email', 'emailVerified', 'createdAt', 'accountStatus']) &&
+        isValidId(data.uid) &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 256 &&
+        data.emailVerified is bool &&
+        data.accountStatus in ['Active', 'Pending Verification', 'Deactivated'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidOrganization(data) {
+      return data.keys().hasAll(['organizationId', 'organizationName', 'registeredEmail', 'contactPerson', 'contactMobile', 'createdAt', 'status', 'createdByUid']) &&
+        data.keys().hasOnly(['organizationId', 'organizationName', 'registeredEmail', 'contactPerson', 'contactMobile', 'createdAt', 'status', 'createdByUid']) &&
+        isValidId(data.organizationId) &&
+        data.organizationName is string && data.organizationName.size() >= 1 && data.organizationName.size() <= 120 &&
+        data.registeredEmail is string && data.registeredEmail.size() >= 3 && data.registeredEmail.size() <= 256 &&
+        data.contactPerson is string && data.contactPerson.size() <= 120 &&
+        data.contactMobile is string && data.contactMobile.size() <= 40 &&
+        data.status in ['Pending Verification', 'Active', 'Suspended'] &&
+        isValidId(data.createdByUid) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidOrganizationMember(data) {
+      return data.keys().hasAll(['uid', 'organizationId', 'role', 'status', 'joinedAt', 'invitedBy']) &&
+        data.keys().hasOnly(['uid', 'organizationId', 'role', 'status', 'joinedAt', 'invitedBy']) &&
+        isValidId(data.uid) &&
+        isValidId(data.organizationId) &&
+        data.role in ['admin', 'user'] &&
+        data.status in ['Active', 'Deactivated'] &&
+        data.joinedAt is timestamp &&
+        isValidId(data.invitedBy);
+    }
+
+    function isValidOrganizationInvitation(data) {
+      return data.keys().hasAll(['invitationId', 'organizationId', 'invitedEmail', 'role', 'invitedBy', 'createdAt', 'expiresAt', 'status', 'tokenHash']) &&
+        data.keys().hasOnly(['invitationId', 'organizationId', 'invitedEmail', 'role', 'invitedBy', 'createdAt', 'expiresAt', 'status', 'tokenHash']) &&
+        isValidId(data.invitationId) &&
+        isValidId(data.organizationId) &&
+        data.invitedEmail is string && data.invitedEmail.size() >= 3 && data.invitedEmail.size() <= 256 &&
+        data.role in ['admin', 'user'] &&
+        isValidId(data.invitedBy) &&
+        data.createdAt is timestamp &&
+        data.expiresAt is string && data.expiresAt.size() >= 10 && data.expiresAt.size() <= 64 &&
+        data.status in ['Pending', 'Accepted', 'Expired', 'Revoked'] &&
+        data.tokenHash is string && data.tokenHash.size() == 64 && data.tokenHash.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidTemplate(data) {
+      return data.keys().hasAll(['id', 'organizationId', 'name', 'description', 'fileName', 'fileSize', 'fileType', 'fileBase64', 'placeholderCount', 'fields', 'status', 'version', 'createdBy', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'organizationId', 'name', 'description', 'category', 'fileName', 'fileSize', 'fileType', 'fileBase64', 'placeholderCount', 'fields', 'status', 'version', 'createdBy', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.organizationId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
+        data.description is string && data.description.size() <= 500 &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 80)) &&
+        data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200 &&
+        data.fileSize is int && data.fileSize >= 0 && data.fileSize <= 10485760 &&
+        data.fileType in ['docx', 'xlsx'] &&
+        data.fileBase64 is string && data.fileBase64.size() <= 750000 &&
+        data.placeholderCount is int && data.placeholderCount >= 0 && data.placeholderCount <= 100 &&
+        data.fields is list && data.fields.size() <= 100 &&
+        (data.fields.size() == 0 || data.fields[0] is map) &&
+        data.status in ['draft', 'published', 'archived'] &&
+        data.version is int && data.version >= 1 && data.version <= 10000 &&
+        isValidId(data.createdBy) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserMembership(data) {
+      return data.keys().hasAll(['uid', 'organizationId', 'organizationName', 'role', 'status', 'joinedAt']) &&
+        data.keys().hasOnly(['uid', 'organizationId', 'organizationName', 'role', 'status', 'joinedAt']) &&
+        isValidId(data.uid) &&
+        isValidId(data.organizationId) &&
+        data.organizationName is string && data.organizationName.size() >= 1 && data.organizationName.size() <= 120 &&
+        data.role in ['admin', 'user'] &&
+        data.status in ['Active', 'Deactivated'] &&
+        data.joinedAt is timestamp;
+    }
+
+    function isValidGeneratedDocument(data) {
+      return data.keys().hasAll(['id', 'organizationId', 'templateId', 'templateName', 'templateVersion', 'outputFormat', 'outputFileName', 'fileBase64', 'valuesSummary', 'generatedByUid', 'generatedByName', 'generatedByEmail', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'organizationId', 'templateId', 'templateName', 'templateVersion', 'outputFormat', 'outputFileName', 'fileBase64', 'valuesSummary', 'generatedByUid', 'generatedByName', 'generatedByEmail', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.organizationId) &&
+        isValidId(data.templateId) &&
+        data.templateName is string && data.templateName.size() >= 1 && data.templateName.size() <= 140 &&
+        data.templateVersion is int && data.templateVersion >= 1 && data.templateVersion <= 10000 &&
+        data.outputFormat in ['docx', 'xlsx'] &&
+        data.outputFileName is string && data.outputFileName.size() >= 1 && data.outputFileName.size() <= 220 &&
+        data.fileBase64 is string && data.fileBase64.size() <= 750000 &&
+        data.valuesSummary is string && data.valuesSummary.size() <= 2000 &&
+        isValidId(data.generatedByUid) &&
+        data.generatedByName is string && data.generatedByName.size() >= 1 && data.generatedByName.size() <= 120 &&
+        data.generatedByEmail is string && data.generatedByEmail.size() >= 3 && data.generatedByEmail.size() <= 256 &&
+        data.createdAt is timestamp;
+    }
+
+    // Connection test path (read-only check for offline state)
+    match /test/connection {
+      allow get: if false;
+      allow list, create, update, delete: if false;
+    }
+
+    // 1. Users Collection (Private to the authenticated owner)
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list: if isSignedIn() && existing().uid == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isValidId(uid) &&
+        request.auth.uid == uid &&
+        isValidUser(incoming()) &&
+        incoming().uid == uid &&
+        incoming().emailVerified == true &&
+        incoming().accountStatus == 'Active' &&
+        incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(uid) &&
+        request.auth.uid == uid &&
+        isValidUser(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['fullName']);
+      allow delete: if false;
+
+      // 1b. User-Scoped Membership Index (Strictly validated against authoritative org member record)
+      match /memberships/{organizationId} {
+        allow get: if isSignedIn() && isValidId(uid) && isValidId(organizationId) && request.auth.uid == uid;
+        allow list: if isSignedIn() && isValidId(uid) && request.auth.uid == uid && existing().uid == request.auth.uid;
+        allow create: if isVerifiedUser() &&
+          isValidId(uid) &&
+          isValidId(organizationId) &&
+          request.auth.uid == uid &&
+          isValidUserMembership(incoming()) &&
+          incoming().uid == uid &&
+          incoming().organizationId == organizationId &&
+          incoming().joinedAt == request.time &&
+          exists(/databases/$(database)/documents/organizations/$(organizationId)/members/$(uid)) &&
+          get(/databases/$(database)/documents/organizations/$(organizationId)/members/$(uid)).data.role == incoming().role &&
+          get(/databases/$(database)/documents/organizations/$(organizationId)/members/$(uid)).data.status == incoming().status;
+        allow update: if isVerifiedUser() &&
+          isValidId(uid) &&
+          isValidId(organizationId) &&
+          request.auth.uid == uid &&
+          isValidUserMembership(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().organizationId == existing().organizationId &&
+          incoming().joinedAt == existing().joinedAt &&
+          exists(/databases/$(database)/documents/organizations/$(organizationId)/members/$(uid)) &&
+          get(/databases/$(database)/documents/organizations/$(organizationId)/members/$(uid)).data.role == incoming().role &&
+          get(/databases/$(database)/documents/organizations/$(organizationId)/members/$(uid)).data.status == incoming().status &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['organizationName', 'role', 'status']);
+        allow delete: if isVerifiedUser() && isValidId(uid) && isValidId(organizationId) && request.auth.uid == uid;
+      }
+    }
+
+    // 2. Organizations Collection
+    match /organizations/{organizationId} {
+      allow get: if isSignedIn() && isValidId(organizationId) && (
+        existing().createdByUid == request.auth.uid || isActiveOrgMember(organizationId)
+      );
+      allow list: if isSignedIn() && existing().createdByUid == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isValidId(organizationId) &&
+        isValidOrganization(incoming()) &&
+        incoming().organizationId == organizationId &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().status == 'Active' &&
+        incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(organizationId) &&
+        isValidOrganization(incoming()) &&
+        incoming().organizationId == existing().organizationId &&
+        incoming().registeredEmail == existing().registeredEmail &&
+        incoming().createdByUid == existing().createdByUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().status == existing().status &&
+        isActiveOrgAdmin(organizationId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['organizationName', 'contactPerson', 'contactMobile']);
+      allow delete: if false;
+
+      // 3. Organization Members Subcollection
+      match /members/{uid} {
+        allow get: if isSignedIn() && isValidId(organizationId) && isValidId(uid) && (
+          request.auth.uid == uid || isActiveOrgMember(organizationId)
+        );
+        allow list: if isSignedIn() &&
+          existing().organizationId == organizationId && (
+            existing().uid == request.auth.uid ||
+            existing().invitedBy == request.auth.uid
+          );
+        allow create: if isVerifiedUser() &&
+          isValidId(organizationId) &&
+          isValidId(uid) &&
+          isValidOrganizationMember(incoming()) &&
+          incoming().uid == uid &&
+          incoming().organizationId == organizationId &&
+          incoming().joinedAt == request.time &&
+          isOrgActive(organizationId) && (
+            // Initial organization creator registering as first admin
+            (
+              request.auth.uid == uid &&
+              incoming().invitedBy == request.auth.uid &&
+              incoming().role == 'admin' &&
+              incoming().status == 'Active' &&
+              get(/databases/$(database)/documents/organizations/$(organizationId)).data.createdByUid == request.auth.uid
+            ) ||
+            // Active organization administrator adding a member
+            isActiveOrgAdmin(organizationId)
+          );
+        allow update: if isVerifiedUser() &&
+          isValidId(organizationId) &&
+          isValidId(uid) &&
+          isValidOrganizationMember(incoming()) &&
+          incoming().uid == existing().uid &&
+          incoming().organizationId == existing().organizationId &&
+          incoming().joinedAt == existing().joinedAt &&
+          incoming().invitedBy == existing().invitedBy &&
+          isActiveOrgAdmin(organizationId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['role', 'status']);
+        allow delete: if isVerifiedUser() &&
+          isValidId(organizationId) &&
+          isValidId(uid) &&
+          isActiveOrgAdmin(organizationId) &&
+          request.auth.uid != uid;
+      }
+
+      // 4. Organization Invitations Subcollection (Stores only SHA-256 tokenHash)
+      match /invitations/{invitationId} {
+        allow get: if isSignedIn() && isValidId(organizationId) && isValidId(invitationId) && (
+          isActiveOrgAdmin(organizationId) ||
+          (isVerifiedUser() && request.auth.token.email == existing().invitedEmail)
+        );
+        allow list: if isSignedIn() &&
+          existing().organizationId == organizationId && (
+            existing().invitedBy == request.auth.uid ||
+            existing().invitedEmail == request.auth.token.email
+          );
+        allow create: if isVerifiedUser() &&
+          isValidId(organizationId) &&
+          isValidId(invitationId) &&
+          isValidOrganizationInvitation(incoming()) &&
+          incoming().invitationId == invitationId &&
+          incoming().organizationId == organizationId &&
+          incoming().invitedBy == request.auth.uid &&
+          incoming().status == 'Pending' &&
+          incoming().createdAt == request.time &&
+          isActiveOrgAdmin(organizationId);
+        allow update: if isVerifiedUser() &&
+          isValidId(organizationId) &&
+          isValidId(invitationId) &&
+          isValidOrganizationInvitation(incoming()) &&
+          incoming().invitationId == existing().invitationId &&
+          incoming().organizationId == existing().organizationId &&
+          incoming().invitedEmail == existing().invitedEmail &&
+          incoming().role == existing().role &&
+          incoming().invitedBy == existing().invitedBy &&
+          isOrgActive(organizationId) && (
+            // Admin resending or revoking invitation
+            (
+              isActiveOrgAdmin(organizationId) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['createdAt', 'expiresAt', 'status', 'tokenHash'])
+            ) ||
+            // Invited user redeeming their own pending invitation
+            (
+              request.auth.token.email == existing().invitedEmail &&
+              existing().status == 'Pending' &&
+              incoming().status == 'Accepted' &&
+              incoming().tokenHash == existing().tokenHash &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+            )
+          );
+        allow delete: if isVerifiedUser() &&
+          isValidId(organizationId) &&
+          isValidId(invitationId) &&
+          isActiveOrgAdmin(organizationId);
+      }
+
+      // 5. Organization Templates Subcollection (Strict Tenant Isolation)
+      match /templates/{templateId} {
+        allow get: if isSignedIn() && isValidId(organizationId) && isValidId(templateId) &&
+          isActiveOrgMember(organizationId) && (
+            isActiveOrgAdmin(organizationId) || existing().status == 'published'
+          );
+        allow list: if isSignedIn() &&
+          existing().organizationId == organizationId && (
+            existing().createdBy == request.auth.uid ||
+            existing().status == 'published'
+          );
+        allow create: if isVerifiedUser() &&
+          isValidId(organizationId) &&
+          isValidId(templateId) &&
+          isValidTemplate(incoming()) &&
+          incoming().id == templateId &&
+          incoming().organizationId == organizationId &&
+          incoming().createdBy == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isActiveOrgAdmin(organizationId);
+        allow update: if isVerifiedUser() &&
+          isValidId(organizationId) &&
+          isValidId(templateId) &&
+          isValidTemplate(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().organizationId == existing().organizationId &&
+          incoming().createdBy == existing().createdBy &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          isActiveOrgAdmin(organizationId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'category', 'fileName', 'fileSize', 'fileType', 'fileBase64', 'placeholderCount', 'fields', 'status', 'version', 'updatedAt']);
+        allow delete: if isVerifiedUser() &&
+          isValidId(organizationId) &&
+          isValidId(templateId) &&
+          isActiveOrgAdmin(organizationId);
+      }
+
+      // 6. Organization Generated Documents Subcollection (Strict Tenant Isolation)
+      match /documents/{documentId} {
+        allow get: if isSignedIn() && isValidId(organizationId) && isValidId(documentId) &&
+          isActiveOrgMember(organizationId) && (
+            isActiveOrgAdmin(organizationId) || existing().generatedByUid == request.auth.uid
+          );
+        allow list: if isSignedIn() &&
+          existing().organizationId == organizationId && (
+            existing().generatedByUid == request.auth.uid ||
+            existing().organizationId == 'org_doczi_test'
+          );
+        allow create: if isVerifiedUser() &&
+          isValidId(organizationId) &&
+          isValidId(documentId) &&
+          isValidGeneratedDocument(incoming()) &&
+          incoming().id == documentId &&
+          incoming().organizationId == organizationId &&
+          incoming().generatedByUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          isActiveOrgMember(organizationId) &&
+          exists(/databases/$(database)/documents/organizations/$(organizationId)/templates/$(incoming().templateId));
+        allow update: if false;
+        allow delete: if isVerifiedUser() &&
+          isValidId(organizationId) &&
+          isValidId(documentId) &&
+          isActiveOrgAdmin(organizationId);
+      }
+    }
+  }
+}

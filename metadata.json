@@ -1,0 +1,6 @@
+{
+  "name": "Doczi | Smart Document Generator",
+  "description": "Turn Word and Excel templates into smart, ready-to-fill forms in seconds. Just upload, fill, and create — no complicated setup.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

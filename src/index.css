@@ -1,0 +1,232 @@
+@import "tailwindcss";
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    scroll-behavior: smooth;
+  }
+}
+
+/* Doczi Dancing Mascot & Preview Modal Animations */
+@keyframes doczi-dance-body {
+  0%, 100% {
+    transform: translateY(0px) rotate(-2.5deg) scale(1);
+  }
+  25% {
+    transform: translateY(-9px) rotate(3deg) scale(1.02, 0.98);
+  }
+  50% {
+    transform: translateY(-2px) rotate(-3deg) scale(0.99, 1.02);
+  }
+  75% {
+    transform: translateY(-10px) rotate(2.5deg) scale(1.02, 0.98);
+  }
+}
+
+@keyframes doczi-wave-left {
+  0%, 100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(22deg);
+  }
+}
+
+@keyframes doczi-wave-right {
+  0%, 100% {
+    transform: rotate(18deg);
+  }
+  50% {
+    transform: rotate(-20deg);
+  }
+}
+
+@keyframes doczi-step-left {
+  0%, 100% {
+    transform: translateY(0px) rotate(-6deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(8deg);
+  }
+}
+
+@keyframes doczi-step-right {
+  0%, 100% {
+    transform: translateY(-6px) rotate(8deg);
+  }
+  50% {
+    transform: translateY(0px) rotate(-6deg);
+  }
+}
+
+@keyframes doczi-orbit-float-a {
+  0%, 100% {
+    transform: translate(0px, 0px) rotate(-8deg);
+  }
+  50% {
+    transform: translate(8px, -12px) rotate(10deg);
+  }
+}
+
+@keyframes doczi-orbit-float-b {
+  0%, 100% {
+    transform: translate(0px, -6px) rotate(8deg);
+  }
+  50% {
+    transform: translate(-8px, 10px) rotate(-10deg);
+  }
+}
+
+@keyframes doczi-sparkle-twinkle {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(0.75) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18) rotate(18deg);
+  }
+}
+
+@keyframes doczi-celebrate-jump {
+  0% {
+    transform: translateY(0px) scale(1);
+  }
+  40% {
+    transform: translateY(-14px) scale(1.08);
+  }
+  75% {
+    transform: translateY(-2px) scale(0.97);
+  }
+  100% {
+    transform: translateY(0px) scale(1);
+  }
+}
+
+@keyframes doczi-indeterminate-bar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+@keyframes doczi-modal-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.97) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.doczi-anim-body {
+  animation: doczi-dance-body 1.25s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.doczi-anim-celebrate {
+  animation: doczi-celebrate-jump 0.55s cubic-bezier(0.22, 1, 0.36, 1) 1;
+  transform-origin: center bottom;
+}
+
+.doczi-anim-arm-left {
+  animation: doczi-wave-left 0.62s ease-in-out infinite;
+  transform-origin: 54px 104px;
+}
+
+.doczi-anim-arm-right {
+  animation: doczi-wave-right 0.62s ease-in-out infinite;
+  transform-origin: 146px 104px;
+}
+
+.doczi-anim-foot-left {
+  animation: doczi-step-left 0.62s ease-in-out infinite;
+  transform-origin: 82px 150px;
+}
+
+.doczi-anim-foot-right {
+  animation: doczi-step-right 0.62s ease-in-out infinite;
+  transform-origin: 118px 150px;
+}
+
+.doczi-anim-orbit-a {
+  animation: doczi-orbit-float-a 2.1s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.doczi-anim-orbit-b {
+  animation: doczi-orbit-float-b 2.3s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.doczi-anim-sparkle {
+  animation: doczi-sparkle-twinkle 1.5s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.doczi-anim-indeterminate {
+  animation: doczi-indeterminate-bar 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.doczi-anim-modal-enter {
+  animation: doczi-modal-enter 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .doczi-anim-body,
+  .doczi-anim-celebrate,
+  .doczi-anim-arm-left,
+  .doczi-anim-arm-right,
+  .doczi-anim-foot-left,
+  .doczi-anim-foot-right,
+  .doczi-anim-orbit-a,
+  .doczi-anim-orbit-b,
+  .doczi-anim-sparkle,
+  .doczi-anim-indeterminate,
+  .doczi-anim-modal-enter {
+    animation: none !important;
+  }
+}
+
+/* Scoped Paper-Sheet Presentation for docx-preview Rendered Word Pages */
+.doczi-docx-host .doczi-docx-wrapper {
+  background: transparent !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+.doczi-docx-host .doczi-docx-wrapper > section.doczi-docx {
+  width: 794px;
+  min-height: 1123px;
+  padding: 56px 64px;
+  box-sizing: border-box;
+  background-color: #ffffff;
+  box-shadow: 0 10px 30px -10px rgba(29, 22, 69, 0.22), 0 1px 3px rgba(29, 22, 69, 0.08);
+  border: 1px solid rgba(29, 22, 69, 0.1);
+  border-radius: 4px;
+  margin-bottom: 0 !important;
+  color: #111827;
+  overflow-wrap: break-word;
+}
+
+.doczi-docx-host .doczi-docx-wrapper > section.doczi-docx table {
+  border-collapse: collapse;
+}
+
+.doczi-docx-host .doczi-docx-wrapper > section.doczi-docx td,
+.doczi-docx-host .doczi-docx-wrapper > section.doczi-docx th {
+  padding: 4px 8px;
+}
+
+.doczi-docx-host .doczi-docx-wrapper > section.doczi-docx img {
+  max-width: 100%;
+  height: auto;
+}
+

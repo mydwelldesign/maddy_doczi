@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="docziGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7C56FF" />
+      <stop offset="100%" stop-color="#5C32E8" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#docziGrad)" />
+  <path d="M164 116C146.327 116 132 130.327 132 148V364C132 381.673 146.327 396 164 396H348C365.673 396 380 381.673 380 364V204L292 116H164Z" fill="#FFFFFF" fill-opacity="0.96"/>
+  <path d="M292 116V180C292 193.255 302.745 204 316 204H380L292 116Z" fill="#DDD2FF"/>
+  <rect x="176" y="232" width="160" height="22" rx="11" fill="#7048F8"/>
+  <rect x="176" y="276" width="160" height="22" rx="11" fill="#7048F8"/>
+  <rect x="176" y="320" width="110" height="22" rx="11" fill="#9D82FF"/>
+</svg>

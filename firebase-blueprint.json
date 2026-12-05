@@ -1,0 +1,373 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Authenticated Doczi user account identity.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 256
+        },
+        "emailVerified": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "accountStatus": {
+          "type": "string",
+          "enum": ["Active", "Pending Verification", "Deactivated"]
+        }
+      },
+      "required": ["uid", "fullName", "email", "emailVerified", "createdAt", "accountStatus"]
+    },
+    "Organization": {
+      "title": "Organization",
+      "description": "Registered organization workspace in Doczi.",
+      "type": "object",
+      "properties": {
+        "organizationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "organizationName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "registeredEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 256
+        },
+        "contactPerson": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "contactMobile": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending Verification", "Active", "Suspended"]
+        },
+        "createdByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["organizationId", "organizationName", "registeredEmail", "contactPerson", "contactMobile", "createdAt", "status", "createdByUid"]
+    },
+    "OrganizationMember": {
+      "title": "Organization Member",
+      "description": "Role and membership record inside an organization workspace.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "organizationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "user"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Deactivated"]
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "invitedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["uid", "organizationId", "role", "status", "joinedAt", "invitedBy"]
+    },
+    "OrganizationInvitation": {
+      "title": "Organization Invitation",
+      "description": "Single-use, 48-hour expiring email invitation storing only the SHA-256 tokenHash.",
+      "type": "object",
+      "properties": {
+        "invitationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "organizationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "invitedEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 256
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "user"]
+        },
+        "invitedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Accepted", "Expired", "Revoked"]
+        },
+        "tokenHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": ["invitationId", "organizationId", "invitedEmail", "role", "invitedBy", "createdAt", "expiresAt", "status", "tokenHash"]
+    },
+    "Template": {
+      "title": "Document Template",
+      "description": "Uploaded Word (.docx) or Excel (.xlsx) template and configured form schema including in-form dropdown links and option mappings.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "organizationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "fileSize": {
+          "type": "number"
+        },
+        "fileType": {
+          "type": "string",
+          "enum": ["docx", "xlsx"]
+        },
+        "fileBase64": {
+          "type": "string",
+          "maxLength": 750000
+        },
+        "placeholderCount": {
+          "type": "number"
+        },
+        "fields": {
+          "type": "array",
+          "maxLength": 100
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "published", "archived"]
+        },
+        "version": {
+          "type": "number"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "organizationId", "name", "description", "fileName", "fileSize", "fileType", "fileBase64", "placeholderCount", "fields", "status", "version", "createdBy", "createdAt", "updatedAt"]
+    },
+    "UserMembership": {
+      "title": "User Membership Index",
+      "description": "User-scoped index mirroring verified organization memberships for fast multi-org login hydration.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "organizationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "organizationName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "user"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Deactivated"]
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "organizationId", "organizationName", "role", "status", "joinedAt"]
+    },
+    "GeneratedDocument": {
+      "title": "Generated Document",
+      "description": "Completed Word or Excel document record in organization history.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "organizationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "templateId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "templateName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "templateVersion": {
+          "type": "number"
+        },
+        "outputFormat": {
+          "type": "string",
+          "enum": ["docx", "xlsx"]
+        },
+        "outputFileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 220
+        },
+        "fileBase64": {
+          "type": "string",
+          "maxLength": 750000
+        },
+        "valuesSummary": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "generatedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "generatedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "generatedByEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 256
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "organizationId", "templateId", "templateName", "templateVersion", "outputFormat", "outputFileName", "fileBase64", "valuesSummary", "generatedByUid", "generatedByName", "generatedByEmail", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "User",
+      "description": "Private user account profiles."
+    },
+    "/users/{uid}/memberships/{organizationId}": {
+      "schema": "UserMembership",
+      "description": "User-scoped mirror of active organization memberships validated against organization member records."
+    },
+    "/organizations/{organizationId}": {
+      "schema": "Organization",
+      "description": "Organization workspaces managed by verified Organization Administrators."
+    },
+    "/organizations/{organizationId}/members/{uid}": {
+      "schema": "OrganizationMember",
+      "description": "Organization member directory and two-role assignments (admin | user)."
+    },
+    "/organizations/{organizationId}/invitations/{invitationId}": {
+      "schema": "OrganizationInvitation",
+      "description": "Single-use 48-hour invitations storing only SHA-256 tokenHash."
+    },
+    "/organizations/{organizationId}/templates/{templateId}": {
+      "schema": "Template",
+      "description": "Organization Word and Excel templates with configured form fields, in-form dropdown links, and vault folder category."
+    },
+    "/organizations/{organizationId}/documents/{documentId}": {
+      "schema": "GeneratedDocument",
+      "description": "Generated document history for an organization."
+    }
+  }
+}
